@@ -22,8 +22,6 @@ Compiler compatibility adjustments: capture the Razer report length explicitly i
 
 The completed executable was linked from successfully compiled objects; failed translation units and modified files were rebuilt. The checked-in default script performs a full build. A GitHub Actions workflow provides a fresh Windows build and the same selected regression checks on the personal branch.
 
-## Limits
-
 ## Duplicate-device fix validation — 2026-11-29
 
 - Added physical-identity regression tests: fallback/unit transitions, receiver/cable ordering, same-model devices, receiver slot reuse, enumeration reorder and stale/offline readings.
@@ -31,5 +29,9 @@ The completed executable was linked from successfully compiled objects; failed t
 - A separate reviewer identified slot-reuse ambiguity, lost endpoint evidence during deduplication and enumeration-based fallback keys; the final implementation uses current-poll evidence and stable endpoint fallbacks to address them.
 - Full staging build succeeded with an absolute output path. All 20 selected checks passed. Defender's custom scan reported no threats. Local executable remains unsigned.
 - No actual hardware unit identifiers, physical paths or battery readings are committed.
+- Deployed the validated executable to the existing Windows startup path with the previous executable backed up. A live query reported one mouse and one keyboard; the disconnected headset remained a separate single device.
+- Source commit: `485e270d4eaa4a7b886f15d3347ce09cc49bbb73`. Local binary SHA-256: `8252cfc2906adf35cce69a348c9d8201c1ce66cbad76933a403993632f5dffbe`.
+
+## Limits
 
 This is a focused review, not a full security audit. A clean antivirus result does not prove safety. WinHTTP and shell APIs remain in the compiled application; the personal policy disables update/report entry points, while explicit support links can still open the user's browser. Native Bluetooth peripheral communication remains available. Upstream shared display settings and local history paths are retained. No device dumps, unit identifiers, battery readings or machine-specific paths are published here.
