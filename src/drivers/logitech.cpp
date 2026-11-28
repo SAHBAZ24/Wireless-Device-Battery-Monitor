@@ -275,6 +275,9 @@ bool PollLogitechDevice(PollContext& ctx, USHORT pid, const std::vector<const Hi
     for (BYTE idx : indices) {
         DeviceStatus s;
         s.key = L"logi:" + Hex4(pid) + suffix + L":" + std::to_wstring(idx);
+        const auto physical = PhysicalKey(longs.empty() ? *shorts[0] : *longs[0]);
+        if (!physical.empty()) s.transportKey = L"logi:link:" + physical + L":" + std::to_wstring(idx);
+        if (!s.transportKey.empty()) s.key = s.transportKey; // Enumeration order is not an identity.
         s.name = (idx == 0xFF && !product.empty()) ? product : L"Logitech wireless device";
         s.via = idx == 0xFF ? L"USB / Bluetooth" : L"Logitech receiver";
         s.graceSec = idx == 0xFF ? 0 : 1800;  // receiver devices drop off the link while sleeping
@@ -286,6 +289,7 @@ bool PollLogitechDevice(PollContext& ctx, USHORT pid, const std::vector<const Hi
             ReadNameAndType20(h, idx, s);
             found = ReadBattery20(h, idx, pid, s);
             std::wstring unit = found ? ReadUnitId20(h, idx) : L"";
+            if (found && unit.empty()) unit = ReadUnitId20(h, idx); // One bounded retry for a missed identity reply.
             if (!unit.empty()) {
                 s.key = L"logi:unit:" + unit;
                 // Unplugging the cable hands a receiver device back to its receiver; keep the

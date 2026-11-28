@@ -1,8 +1,10 @@
-param([switch]$PolicyTestOnly, [switch]$TestSuiteOnly)
+param([switch]$PolicyTestOnly, [switch]$TestSuiteOnly, [string]$OutputPath = 'build/personal/BatteryHub.exe')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 Push-Location $root
 try {
+    $targetExe = if ([IO.Path]::IsPathRooted($OutputPath)) { [IO.Path]::GetFullPath($OutputPath) } else { [IO.Path]::GetFullPath((Join-Path $root $OutputPath)) }
+    New-Item -ItemType Directory -Force (Split-Path $targetExe -Parent) | Out-Null
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
     $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
     if (-not $vs) { throw 'Microsoft C++ Build Tools with x64 compiler are required.' }
@@ -27,6 +29,8 @@ try {
     if ($PolicyTestOnly) { return }
     if ($TestSuiteOnly) {
         $cases = @(
+            @{ Name='device_identity'; Sources=@('tests/device_identity_test.cpp') },
+            @{ Name='logitech_identity_driver'; Sources=@('tests/logitech_identity_driver_test.cpp','src/drivers/logitech.cpp') },
             @{ Name='device_aliases'; Sources=@('tests/device_aliases_test.cpp') },
             @{ Name='alerts'; Sources=@('tests/alert_rules_test.cpp') },
             @{ Name='history'; Sources=@('tests/history_model_test.cpp') },
@@ -51,7 +55,7 @@ try {
             Write-Output "PASS: $($case.Name)"
         }
         foreach ($argument in '--report', '--apply-update') {
-            $process = Start-Process -FilePath (Join-Path $root 'build/personal/BatteryHub.exe') -ArgumentList $argument -WindowStyle Hidden -PassThru
+            $process = Start-Process -FilePath $targetExe -ArgumentList $argument -WindowStyle Hidden -PassThru
             if (-not $process.WaitForExit(5000)) {
                 $process.Kill()
                 throw "Disabled command hung: $argument"
@@ -74,7 +78,7 @@ try {
     if ($LASTEXITCODE) { throw 'Resource compilation failed.' }
     $sources = @(Get-ChildItem src/*.cpp, src/drivers/*.cpp | ForEach-Object { $_.FullName })
     $libs = @('hid.lib', 'setupapi.lib', 'cfgmgr32.lib', 'ole32.lib', 'oleaut32.lib', 'comctl32.lib', 'gdi32.lib', 'runtimeobject.lib', 'ws2_32.lib', 'winhttp.lib', 'bcrypt.lib', 'version.lib', 'bthprops.lib', 'bluetoothapis.lib', 'user32.lib', 'advapi32.lib', 'shell32.lib')
-    & cl.exe @common @sources /Fobuild/personal/ /Febuild/personal/BatteryHub.exe /link /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF build/personal/app.res @libs
+    & cl.exe @common @sources /Fobuild/personal/ "/Fe$targetExe" /link /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF build/personal/app.res @libs
     if ($LASTEXITCODE) { throw 'Application compilation failed.' }
-    Get-FileHash build/personal/BatteryHub.exe -Algorithm SHA256
+    Get-FileHash $targetExe -Algorithm SHA256
 } finally { Pop-Location }

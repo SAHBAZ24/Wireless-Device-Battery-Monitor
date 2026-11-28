@@ -25,6 +25,10 @@ The existing device-name, display, polling, language and local history features 
 
 ## Verification
 
+### Duplicate-device fix (2026-11-29)
+
+Logitech fallback identities now use the physical endpoint instead of receiver enumeration order. A missed unit-ID response is retried once. Current readings with the same confirmed physical unit are combined, preferring connected, awake readings and preserving charging. Current endpoint evidence retires superseded grace-cache entries, so a temporary fallback/unit-key change does not leave a dim copy beside the live device. Historical unit IDs are not inherited by a newly paired device; unrelated same-model endpoints stay distinct when their physical identity is unknown.
+
 The build first runs regression tests with stable metadata to ensure that personal policy still wins. Tests intercept the report's network-session function and the helper's process-start function; they do not send reports or launch vendor helpers. Another test verifies no updater-cache search and the disabled apply-mode exit code. The build then creates development metadata and compiles the application.
 
 Actual device discovery uses `BatteryHub.exe --json`; percentages are read from hardware, never inserted into the source. Do not commit device dumps or local readings to this public repository. See `VALIDATION.md` for completed checks and practical limits.

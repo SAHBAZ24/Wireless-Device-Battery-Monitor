@@ -18,6 +18,7 @@
 #include "device_aliases.h"
 #include "alert_rules.h"
 #include "devices.h"
+#include "device_identity.h"
 #include "battery_history.h"
 #include "i18n.h"
 #include "json_output.h"
@@ -605,6 +606,8 @@ void UpdateWidget() {
 }
 
 void OnResults(std::vector<DeviceStatus>& results) {
+    static identity::Resolver identities;
+    results = identities.Normalize(std::move(results));
     std::map<std::wstring, bool> seen;
     for (auto& s : results) {
         auto& e = g_entries[s.key];
@@ -630,7 +633,7 @@ void OnResults(std::vector<DeviceStatus>& results) {
         auto& e = it->second;
         // Some receivers drop sleeping devices from the link; keep showing the last value for a while
         // (at least two poll intervals).
-        bool inGrace = !seen.count(it->first) && e.st.graceSec > 0 && e.st.connected &&
+        bool inGrace = !seen.count(it->first) && !identities.Replaced(e.st, results) && e.st.graceSec > 0 && e.st.connected &&
                        GetTickCount64() - e.lastSeen <
                            std::max<ULONGLONG>((ULONGLONG)e.st.graceSec * 1000, 2ULL * g_pollIntervalMs);
         if (inGrace) {

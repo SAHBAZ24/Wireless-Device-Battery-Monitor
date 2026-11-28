@@ -24,4 +24,12 @@ The completed executable was linked from successfully compiled objects; failed t
 
 ## Limits
 
+## Duplicate-device fix validation — 2026-11-29
+
+- Added physical-identity regression tests: fallback/unit transitions, receiver/cable ordering, same-model devices, receiver slot reuse, enumeration reorder and stale/offline readings.
+- Added scripted-transport tests against the production Logitech driver: current unit ID, one bounded identity retry, physical-endpoint fallback, receiver removal and charging state. The test failed against the previous driver, then passed with the fix.
+- A separate reviewer identified slot-reuse ambiguity, lost endpoint evidence during deduplication and enumeration-based fallback keys; the final implementation uses current-poll evidence and stable endpoint fallbacks to address them.
+- Full staging build succeeded with an absolute output path. All 20 selected checks passed. Defender's custom scan reported no threats. Local executable remains unsigned.
+- No actual hardware unit identifiers, physical paths or battery readings are committed.
+
 This is a focused review, not a full security audit. A clean antivirus result does not prove safety. WinHTTP and shell APIs remain in the compiled application; the personal policy disables update/report entry points, while explicit support links can still open the user's browser. Native Bluetooth peripheral communication remains available. Upstream shared display settings and local history paths are retained. No device dumps, unit identifiers, battery readings or machine-specific paths are published here.
